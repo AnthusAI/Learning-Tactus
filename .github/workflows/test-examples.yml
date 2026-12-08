@@ -32,10 +32,10 @@ jobs:
 
           if [[ -n "${repo}" && -n "${commit}" && "${commit}" != "unknown" ]]; then
             echo "Installing Tactus from ${repo}@${commit}"
-            pip install "git+https://github.com/${repo}.git@${commit}" || pip install tactus
+            pip install "tactus[cli] @ git+https://github.com/${repo}.git@${commit}" boto3 behave || pip install "tactus[cli]" boto3 behave
           else
             echo "Installing Tactus from PyPI"
-            pip install tactus
+            pip install "tactus[cli]" boto3 behave
           fi
         shell: bash
 
