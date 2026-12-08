@@ -17,6 +17,7 @@ There isn’t one answer. There are multiple “handles” you can grab, at diff
 - You can **train the monkey** (“don’t do that”) — prompts, examples, and model choice.
 - You can **change the routine** — move decisions into deterministic code, add stages, add checks, add retries.
 - You can **take the razor blade away** — don’t grant the capability in the first place.
+- You can **write rules for the monkey** — policy that allows or denies each action, using what already happened in the run.
 - You can **put the monkey in a cage** — isolation and sandboxing so mistakes are contained.
 - You can **require a human handoff** — approvals and reviews before irreversible actions.
 - You can **add dashboards and alarms** — traces, state, and tests so you can see drift and correct it.
