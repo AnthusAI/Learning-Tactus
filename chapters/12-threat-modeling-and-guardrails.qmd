@@ -217,4 +217,4 @@ If you hand an agent a shell tool with access to your home directory, no languag
 
 This chapter gave you the threat-modeling lens and the first guardrail layer: capability control.
 
-Next, we’ll talk about the “cage” itself: the Lua sandbox and container isolation that let you give agents real power (files, code execution) without trusting them with your actual machine.
+Next, we’ll add rules about *what happens when*: policy that decides which actions an agent may take, based on what already happened in the run. After that, we’ll talk about the “cage” itself: the Lua sandbox and container isolation that let you give agents real power (files, code execution) without trusting them with your actual machine.

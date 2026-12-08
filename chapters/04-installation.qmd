@@ -119,8 +119,8 @@ You’ll learn the details in Part III (including a control-surface view of why 
 
 - If you have Docker installed and running, you can check status with `tactus sandbox status`.
 - You can build the sandbox image with `tactus sandbox rebuild`.
-- By default, `tactus run` uses the container sandbox when Docker is available (and errors if it’s not, unless you explicitly opt out with `--no-sandbox` or `sandbox.enabled: false`).
-- The default sandbox keeps the runtime container **networkless** and **secretless** while model calls happen via a host-side broker.
+- `tactus run` requires the container sandbox (and errors if Docker isn’t available, unless you explicitly opt out with `--no-sandbox` or `sandbox.enabled: false`).
+- The sandbox keeps the runtime container **secretless** while model calls happen via a host-side broker, and you can remove its networking with `sandbox.network: none`.
 
 If you don’t have Docker, you can still run Tactus locally with language-level sandboxing—but you won’t have dev/prod parity for container isolation (and the strongest “fresh per run” filesystem boundary).
 

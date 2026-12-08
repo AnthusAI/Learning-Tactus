@@ -48,19 +48,7 @@ local function has_any_action_item(action_items)
         return false
     end
 
-    -- In mock mode and some runtimes, arrays may arrive as Python lists (0-indexed).
-    local ok0, first0 = pcall(function()
-        return action_items[0]
-    end)
-    if ok0 and first0 ~= nil then
-        return true
-    end
-
-    -- In Lua tables, arrays are typically 1-indexed.
-    local ok1, first1 = pcall(function()
-        return action_items[1]
-    end)
-    return ok1 and first1 ~= nil
+    return action_items[1] ~= nil
 end
 
 local function validate_draft(draft, raw_notes)

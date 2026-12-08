@@ -39,6 +39,7 @@ book:
       chapters:
         - chapters/11-levers-of-control.qmd
         - chapters/12-threat-modeling-and-guardrails.qmd
+        - chapters/12a-policy-rules-for-what-agents-may-do.qmd
         - chapters/13-sandboxing-layers-lua-vm-and-containers.qmd
         - chapters/14-secretless-execution.qmd
     - part: "Part IV: Reliability and Correctness at Scale"

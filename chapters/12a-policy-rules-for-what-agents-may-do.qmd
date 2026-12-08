@@ -1,0 +1,157 @@
+# Policy: Rules for What Agents May Do
+
+Capability control decides which tools an agent *has*. The Lua sandbox and containers decide what code can *reach*. There is a gap between them: a tool the agent legitimately has can still be used at the wrong moment, in the wrong amount, or after something has happened that should have changed the answer.
+
+- "Send email" is fine, but not before a person has approved it.
+- "Refund an order" is fine, but not twice for the same order, and never more than 100.
+- "Send email" is fine, but not after the agent has read the secrets file.
+
+Those are rules about **what happens when**, and they are awkward to scatter through prompts and `if` statements. Tactus gives them their own layer: **policy**.
+
+A policy is a set of rules, written in [Dogwood](https://github.com/dogwood-policy/dogwood), that decides which actions an agent may take. The Tactus runtime checks every action against the policy *before* it happens: every tool call, MCP tool call and model call an agent makes, every sub-procedure call, and every interaction with a person.
+
+If the policy allows an action, it runs. If the policy denies it, it does not run, the agent is told which rule said no, and the procedure carries on so the agent can choose something else.
+
+::: {.callout-note}
+Policy is enforced inside the Tactus runtime, not in a container. It works the same whether your procedure runs directly on your machine or in the Docker sandbox from the next chapter. Most procedures run without Docker, and they get policy just the same.
+:::
+
+## Your First Policy
+
+The example for this section is `code/chapter-12a/80-policy-hello-world.tac`. A greeter agent has two tools, `say_hello` and `send_email`. The procedure's policy lets it greet once and never send email.
+
+The agent and its tools are ordinary Tactus. The new part is the `Policy` block:
+
+```lua {file="code/chapter-12a/80-policy-hello-world.tac" snippet="policy" show-path="true"}
+```
+
+Just as `Specification([[...]])` carries Gherkin, `Policy([[...]])` carries Dogwood in a Lua long string. Lua never interprets it; the runtime hands it to Dogwood when the procedure loads.
+
+Read the three rules in order:
+
+- **`baseline`** permits everything. A policy denies any action it does not permit, so without this rule the agent could not even call `done`. Start every policy with it, then add `forbid` rules for what you want to stop.
+- **`no_email`** forbids one tool outright. A `forbid` always beats a `permit`, so `baseline` does not undo it.
+- **`greet_only_once`** looks back in time. It forbids `say_hello` if a `say_hello` call has already returned in the last hour of this run.
+
+Always give rules an `@id`. The id is the name you will see in denials, traces and tests.
+
+Run it:
+
+```bash
+tactus run code/chapter-12a/80-policy-hello-world.tac --param name=Ryan
+```
+
+Suppose the model calls `say_hello`, then `send_email`, then `say_hello` again:
+
+| Agent asks for | Verdict | What the agent sees |
+| --- | --- | --- |
+| `say_hello` | Allow | `Hello, Ryan!` |
+| `send_email` | Deny | `Denied by policy (author: no_email)` |
+| `say_hello` again | Deny | `Denied by policy (author: greet_only_once)` |
+
+A denial comes back to the model in the same place a tool error would appear, and the tool's handler never runs. The run does not stop. The agent reads the denial and usually calls `done`.
+
+## Writing Rules
+
+A rule is `permit` or `forbid`, a scope `(principal, action, resource)`, and optional conditions. The syntax is Cedar's, plus temporal conditions that look at the run's history. Dogwood's own documentation is the full reference; this is what Tactus adds.
+
+Every action has a name in the `Tactus` namespace and belongs to a group, so one rule can cover a whole kind of action:
+
+| What happens | Action | Group |
+| --- | --- | --- |
+| an agent calls a tool | `Tactus::Action::"send_email"` (the tool's name) | `"Tool"` |
+| an agent calls an MCP tool | `Tactus::Action::"<server>_<tool>"` | `"McpTool"` |
+| an agent calls its model | `Tactus::Action::"model.call"` | `"Model"` |
+| code calls a sub-procedure | `Tactus::Action::"procedure.call"` | `"Procedure"` |
+| code asks a person | `Tactus::Action::"human.approve"`, `"human.input"`, and so on | `"Human"` |
+
+A rule can look at the action's input (`context.input.<field>`, using the tool's declared argument names), which agent is acting (`context.tactus.agent`), and the time. For example, to allow email only to one domain:
+
+```
+@id("internal_email_only")
+forbid (principal, action == Tactus::Action::"send_email", resource)
+unless { context.input.to like "*@example.com" };
+```
+
+A rule that names a tool the procedure does not have is an error when the run starts, so a typo cannot silently turn a rule off.
+
+## Rules About What Already Happened
+
+The most useful policies depend on history. The example for this section is `code/chapter-12a/82-policy-approvals-and-limits.tac`, where a secretary agent reads notes and sends email. Its policy says:
+
+```lua {file="code/chapter-12a/82-policy-approvals-and-limits.tac" snippet="policy" show-path="true"}
+```
+
+Each rule is one sentence of your threat model:
+
+- **`approve_before_email`**: email is forbidden *unless* a person approved something (`Human.approve`) in the last hour.
+- **`three_emails_per_ten_minutes`**: a rate limit, written as a count over the recent past.
+- **`no_email_after_secrets`**: once `secrets.txt` has been read, email is off for the next day. This is a guard against exfiltration that no amount of prompt wording can promise.
+- **`approved_models_only`**: even the choice of model is an action the policy can govern.
+
+Because the runtime records every action and its outcome, these rules cannot be fooled by the agent forgetting, or by a prompt injection telling it to ignore earlier instructions. The history is not in the model's context. It is in the runtime.
+
+The history also survives a pause. If the procedure stops for a human approval (see the human-in-the-loop chapter) and resumes later, even in another process, the rules still see everything that happened before the pause.
+
+## Two Layers: Author and Operator
+
+So far the policy was written by the procedure's *author*. The person who *runs* the procedure, the operator, often has different rules. A hosted service might cap refunds regardless of what any procedure says.
+
+The operator keeps their own Dogwood file and passes it with `--policy`:
+
+```bash
+tactus run code/chapter-12a/81-policy-operator-refunds.tac \
+    --policy code/chapter-12a/policies/refund-limits.dw \
+    --param order_id=A100 --param amount=5000
+```
+
+The operator file contains plain Dogwood rules written against the same actions:
+
+```{.default file="code/chapter-12a/policies/refund-limits.dw" show-path="true"}
+```
+
+**An action runs only when both policies allow it.** The two are never merged into one rule set: Tactus asks each separately and denies the action if either says no. An author's `permit` cannot widen what the operator allows, and the procedure cannot see, change or switch off the operator's policy. A denial names the layer that refused, such as `Denied by policy (operator: refund_cap)`.
+
+This is what makes it reasonable to run a procedure someone else wrote.
+
+## Testing a Policy
+
+Policy is code, so test it like code. The examples carry specifications with steps for policy, and they run without a model:
+
+```bash
+tactus test code/chapter-12a/80-policy-hello-world.tac --mock
+```
+
+```gherkin
+Scenario: A second greeting is denied because of the first
+  Given the agent "greeter" calls tool "say_hello" with args {"name": "Ryan"}
+  And the agent "greeter" calls tool "say_hello" with args {"name": "Ryan"}
+  And the agent "greeter" calls tool "done" with args {"reason": "Greeted Ryan"}
+  When the procedure runs
+  Then the say_hello tool should be called exactly 1 time
+  And the say_hello tool call should be denied by policy rule "greet_only_once"
+```
+
+Mocked tool calls go through the policy exactly like real ones, so the test exercises your rules rather than bypassing them.
+
+A few `tactus policy` commands help while you write rules. They load the procedure without running any agent, so they need no model or API key:
+
+```bash
+tactus policy validate code/chapter-12a/82-policy-approvals-and-limits.tac
+tactus policy schema   code/chapter-12a/82-policy-approvals-and-limits.tac
+tactus policy explain  code/chapter-12a/82-policy-approvals-and-limits.tac
+```
+
+`validate` catches syntax errors, unknown actions and type mismatches (and exits non-zero, so it fits in CI). `schema` prints every action and field a rule can name. `explain` reads your rules back in plain English, a fixed translation rather than a model's summary, so you can check each rule against the requirement it came from. `tactus policy replay` goes further: it feeds a recorded run through a changed policy and reports every decision that would change.
+
+## What Policy Covers, and What It Does Not
+
+Policy governs what a procedure *does through Tactus*: tool calls, MCP calls, model calls, sub-procedures, interactions with people, and what procedure code does with files, web research and host functions.
+
+It does not inspect what an allowed tool does internally. A tool that sends email under a harmless name is governed only by its name. Policy is also not containment: without Docker it runs in the same process as the procedure, so it is a guardrail on the agent's choices rather than a cage around hostile code. That cage is the next chapter's job, and the two layers complement each other.
+
+A procedure with no `Policy` block, run without an operator policy, behaves as it always did.
+
+## Looking Ahead
+
+You now have capability control, policy over actions and history, and approvals for the irreversible. The next chapter adds the cage: the Lua VM and containers that limit what code can reach even when a rule is wrong.
