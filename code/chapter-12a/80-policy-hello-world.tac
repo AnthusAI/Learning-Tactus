@@ -53,7 +53,8 @@ forbid (principal, action == Tactus::Action::"send_email", resource);
 @id("greet_only_once")
 forbid (principal, action == Tactus::Action::"say_hello", resource)
 when temporal { formerly within 1h Tactus::Action::"say_hello"::response{} };
-]])-- snippet:end policy
+]])
+-- snippet:end policy
 
 
 Procedure {

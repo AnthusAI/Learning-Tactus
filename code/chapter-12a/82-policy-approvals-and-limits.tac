@@ -73,7 +73,8 @@ forbid (principal, action == Tactus::Action::"send_email", resource)
 when temporal {
     formerly within 24h Tactus::Action::"read_notes"::response{ input.path: "secrets.txt" }
 };
-]])-- snippet:end policy
+]])
+-- snippet:end policy
 
 
 Procedure {
