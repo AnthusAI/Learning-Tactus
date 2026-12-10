@@ -201,6 +201,8 @@ tactus agentcore destroy
 
 The same example file from the durable Lambda section runs here without a change. To run a reactive agent from short runs instead, add `--short-run-session` to `deploy`, as the next chapter shows.
 
+The first deploy takes four to nine minutes (about 8.5 in the last measured deployment). Everything it creates is named `tactus_agentcore_...` and tagged `purpose=tactus-agentcore`. You cannot choose the names, so find your resources by that tag. `agentcore destroy` is safe to run again.
+
 ## The Hosts Side by Side
 
 | | Local | Plain Lambda | Lambda durable function | AgentCore Runtime |

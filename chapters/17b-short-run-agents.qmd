@@ -348,7 +348,7 @@ tactus agentcore deploy desk.zip --procedure procs/87-short-run-support-agent.ta
 tactus agentcore invoke '{"input": {"kind": "email", "id": "m-1", "from": "ada@example.org", "subject": "Refund please", "body": "Order A100 arrived broken.", "now_epoch": 1700000000}}' --session support-desk-0000000000000000000000000001
 ```
 
-The runtime session id is the agent's identity. AgentCore requires at least 33 characters, so give each agent a long, stable id. State, conversation history and policy history live in AgentCore Memory, and the runtime serializes invocations of one session. Ticks come from an EventBridge schedule that invokes the same session. The `package` command is the only one of these that can run without an AWS account, and it does run offline. `deploy` and `invoke` need your account, roles and a bucket, and this book did not run them.
+The runtime session id is the agent's identity. AgentCore requires at least 33 characters, so give each agent a long, stable id. State, conversation history and policy history live in AgentCore Memory, and the runtime serializes invocations of one session. A tick is an invocation of the same session with `{"input": {"kind": "tick"}}`. The runtime adds `now_epoch` when it is missing, so any caller can send it with `tactus agentcore invoke '{"input": {"kind": "tick"}}' --session <the session id>`. In Memory the session is stored as `<procedure file name without .tac>-<runtime session id>`. A recurring schedule that makes the same invocation has not yet been run on real AWS. The `package` command is the only one of these that can run without an AWS account, and it does run offline. `deploy` and `invoke` need your account, roles and a bucket, and this book did not run them.
 
 ### Plain Lambda: a light event handler
 
@@ -371,7 +371,9 @@ The queue is the one-at-a-time guarantee. SQS FIFO never delivers a second messa
 
 A session's DynamoDB item holds the state, the saved history and the policy history, and DynamoDB limits an item to 400 KB. At the default of 100 messages per agent that is comfortable for chat-sized messages. If your agents exchange long documents, lower the saved history limit or keep the documents out of the conversation.
 
-The `Tactus-examples` repository has a working CDK stack for this, with the queue, table, function and schedule, in `deploy/aws-cdk` under the heading "Short-run mode". This book did not deploy it.
+The `Tactus-examples` repository has a working CDK stack for this, with the queue, table, function and schedule, in `deploy/aws-cdk` under the heading "Short-run mode", and it runs the `08-reactive-agents` example. This book did not deploy it.
+
+Two details of that stack matter when you read its output. The queue has content-based deduplication on, because EventBridge Scheduler cannot set a deduplication id, so each tick body carries `aws.scheduler.scheduled-time` to stay unique and not be dropped. The queue's visibility timeout is 6 minutes, so a bad message reaches the dead-letter queue about 18 minutes after it arrives, and it blocks that session until then. The function reads the model key from Secrets Manager at cold start (`TACTUS_MODEL_KEY_SECRET_ID`, set from the `openai_secret_id` context option), so the key is never stored in the function environment or the template. You need Docker running, a recent CDK CLI (`npx aws-cdk@2` always works), `cdk bootstrap`, and about ten minutes for the first deploy. When you install Tactus from a branch, pin it to a commit SHA, because Docker caches the pip layer. Run only one `cdk deploy` per account at a time on one machine. Context options that apply to every stack are `stack_name_suffix`, `bootstrap_qualifier`, `stacks` and `operator_policy_file`, and before `cdk destroy` on a durable stack you stop running executions with `aws lambda stop-durable-execution`, or the destroy ends in `DELETE_FAILED`.
 
 ## Keeping a Long-Lived Agent Small
 
