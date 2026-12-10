@@ -150,6 +150,13 @@ curl -X POST "<ApprovalEndpointUrl>/callbacks/<callback_id>" \
 
 The run pauses at the approval and costs nothing until the callback is completed. Delivering the approval request to a person (Slack, email, a web page) is the job of the deployment, not the procedure.
 
+You do not need the stack. To create the function yourself, build a container image `FROM public.ecr.aws/lambda/python:3.13` (Tactus is larger than the zip limit), create the function with `--durable-config` because durable execution is chosen when the function is created, then publish a version and an alias. The execution role needs the managed policy `AWSLambdaBasicDurableExecutionRolePolicy`, plus `lambda:CheckpointDurableExecution` and `lambda:GetDurableExecutionState`. To read the OpenAI key from Secrets Manager, set `TACTUS_MODEL_KEY_SECRET_ID` to the secret's name and allow `secretsmanager:GetSecretValue`. Without the endpoint, complete a callback from the command line:
+
+```bash
+aws lambda send-durable-execution-callback-success --callback-id <callback_id> \
+  --cli-binary-format raw-in-base64-out --result '{"approved": true}'
+```
+
 ### Limits to plan for
 
 AWS limits one durable execution, and none of these can be raised:
@@ -224,6 +231,11 @@ Two differences come from the host and not from your code. On AgentCore, a run w
 Recall from the policy chapter that Tactus checks every action against your Dogwood policy inside the runtime, before the action happens. That is true on every host. Your `Policy` block and an operator's `--policy` file both travel with the run, and both must allow an action.
 
 Pausing does not weaken a policy, either. The policy's history of what already happened is saved with the run and restored when it resumes. A rule such as "no more than three emails in a day" still counts the emails sent before an approval that took hours, and the earlier events keep the times they were recorded, not the time of the resume. On Lambda, if the policy changed while the run was paused, the resume fails closed unless the operator accepts the change on purpose.
+
+::: {.callout-warning}
+## Redeploying does not change a paused run
+A paused durable execution is pinned to the function version that started it. If you redeploy a tighter policy while an execution waits for approval, it resumes on the old version with the old policy: in testing, a refund of 900 went through on a resumed run that the new cap denies. Before you tighten a policy, stop or finish the in-flight executions with `aws lambda stop-durable-execution --durable-execution-arn <arn>`, then deploy.
+:::
 
 What each layer covers is worth being exact about:
 
