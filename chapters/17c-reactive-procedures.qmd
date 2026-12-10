@@ -1,8 +1,12 @@
-# Reactive Procedures: Agents That Keep Listening
+# Reactive Procedures: The Always-On Option
 
-A normal procedure runs once, returns and exits. A **reactive procedure** stays running. It waits for events (an email arrives, a webhook fires, a clock reaches 08:00), decides which of its rules the event matches, runs that rule's handler, and goes back to waiting.
+Most reactive agents are better built from short runs, as the previous chapter showed: one ordinary run per event, a saved session, and no process that stays up. That design works on every host, needs no special syntax, and is the one to reach for first.
 
-That is the shape of an agent that works a support inbox for months. You do not write a loop that polls for work. You write the rules.
+This chapter covers the other option. A **reactive procedure** is one process that stays running and handles events by rules. Choose it when you run and watch the process yourself, when you want rules that can be inspected, dry-run and tested without a model, or when you want Lua locals to live in memory between events. If none of those is true, go back to short runs.
+
+A normal procedure runs once, returns and exits. A reactive procedure stays running. It waits for events (an email arrives, a webhook fires, a clock reaches 08:00), decides which of its rules the event matches, runs that rule's handler, and goes back to waiting.
+
+You do not write a loop that polls for work. You write the rules. The shop's support agent from the last chapter could be written this way too, with the same job and a different shape.
 
 ::: {.callout-warning}
 ## Preview feature
@@ -169,7 +173,7 @@ running.stop()
 
 ## Reactive on a Durable Host
 
-A reactive procedure never returns, which sounds expensive. On the durable Lambda host from the last chapter it is not. The unchanged refund desk runs as one long-lived durable execution that suspends whenever the inbox is empty, and it costs nothing while it waits.
+A reactive procedure never returns, which sounds expensive. On the durable Lambda host from the host chapter it is not. The unchanged refund desk runs as one long-lived durable execution that suspends whenever the inbox is empty, and it costs nothing while it waits.
 
 An incoming event goes through a small forwarder: it is stored in a DynamoDB table, and then the forwarder wakes the sleeping execution. Messages the procedure sends, after the policy has approved them, go to an SQS queue. Nothing in the `.tac` file mentions DynamoDB, SQS or AWS. The same host contract that made `Human.approve` a durable callback makes the idle wait one.
 
@@ -177,4 +181,4 @@ Two honest limits apply today. AWS caps one durable execution at 30,000 operatio
 
 ## Looking Ahead
 
-You now have the full range of shapes a Tactus procedure can take: a short run on your machine, a long run that waits on people and dates on a durable host, and a procedure that never finishes and just keeps listening. The rest of the book puts them to work.
+You now have the full range of designs for a Tactus procedure that reacts to events or waits: a short run, a durable run that pauses for people and dates, a reactive agent built from many short runs, and a procedure that never finishes and just keeps listening. Most agents should be short runs on the host that fits them. The rest of the book puts what you have learned to work.

@@ -122,6 +122,8 @@ State is meant to be looked at. Two practical tricks:
 
 When a workflow is durable, the hardest bugs are usually “what did it *think* it already did?” State gives you that answer.
 
+State can also outlive a run. When an agent is built from many short runs that share a named session, `State` is saved at the end of each run and loaded at the start of the next. Part V shows how.
+
 ## Looking Ahead
 
 We now have a workflow that can integrate with the outside world *without being terrifying to retry*.

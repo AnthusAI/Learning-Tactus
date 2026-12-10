@@ -68,7 +68,7 @@ The process doesn't need to stay running. That means you don’t burn compute re
 
 ## Durability Travels with the Procedure
 
-Because the checkpoints belong to the procedure and not to the machine, the same file can run on different hosts: your laptop, an AWS Lambda durable function, or Amazon Bedrock AgentCore. Each host keeps the saved steps in its own way and continues a waiting run in its own way, and your code does not change. Part V shows how.
+Because the checkpoints belong to the procedure and not to the machine, the same file can run on different hosts: your laptop, AWS Lambda, an AWS Lambda durable function, or Amazon Bedrock AgentCore. Each host keeps the saved steps in its own way and continues a waiting run in its own way, and your code does not change. Part V shows how.
 
 ## Example: Durable State
 
