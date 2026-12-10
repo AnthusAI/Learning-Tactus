@@ -62,7 +62,8 @@ quarto render
 - **Part II: Build a Useful Agent** — A single running example, iteratively extended until it’s useful (including HITL).
 - **Part III: Guardrails (Safety + InfoSec)** — Capability control, policy, sandboxing, isolation boundaries, and secretless execution.
 - **Part IV: Reliability and Correctness at Scale** — Behavior specs and evaluations.
-- **Part V: Putting It Together** — Complete examples you can adapt.
+- **Part V: Running Anywhere** — The same procedure on your machine, on durable Lambda and on AgentCore, plus reactive procedures.
+- **Part VI: Putting It Together** — Complete examples you can adapt.
 
 ## Code Examples
 

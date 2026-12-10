@@ -13,7 +13,7 @@ A policy is a set of rules, written in [Dogwood](https://github.com/dogwood-poli
 If the policy allows an action, it runs. If the policy denies it, it does not run, the agent is told which rule said no, and the procedure carries on so the agent can choose something else.
 
 ::: {.callout-note}
-Policy is enforced inside the Tactus runtime, not in a container. It works the same whether your procedure runs directly on your machine or in the Docker sandbox from the next chapter. Most procedures run without Docker, and they get policy just the same.
+Policy is enforced inside the Tactus runtime, not in a container. It works the same whether your procedure runs directly on your machine or in the Docker sandbox from the next chapter. Most procedures run without Docker, and they get policy just the same. The same is true of every host in Part V: policy runs inside the runtime on your machine, on a durable Lambda function and on AgentCore, and its history survives a pause.
 :::
 
 ## Your First Policy

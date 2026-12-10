@@ -47,7 +47,11 @@ book:
         - chapters/15-behavior-specifications.qmd
         - chapters/16-built-in-steps.qmd
         - chapters/17-evaluations.qmd
-    - part: "Part V: Putting It Together"
+    - part: "Part V: Running Anywhere"
+      chapters:
+        - chapters/17a-where-procedures-run.qmd
+        - chapters/17b-reactive-procedures.qmd
+    - part: "Part VI: Putting It Together"
       chapters:
         - chapters/18-example-research-assistant.qmd
         - chapters/19-example-document-processor.qmd
