@@ -7,6 +7,12 @@ Congratulations on completing *Learning Tactus*! You now have the foundation to 
 - **Programming Tactus** — The comprehensive reference for all Tactus features
 - **Tactus in a Nutshell** — Quick reference for syntax and patterns
 
+## Taking It to Production
+
+- Run the same procedure on a durable host when it has to wait for people and dates (Part V)
+- Use reactive procedures for agents that keep listening to an inbox or a feed
+- Keep your policy and your specifications as they are: they travel with the procedure
+
 ## Resources
 
 - **GitHub**: [github.com/AnthusAI/Tactus](https://github.com/AnthusAI/Tactus)

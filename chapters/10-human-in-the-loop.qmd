@@ -64,6 +64,7 @@ The same Lua code can run with different HITL handlers:
 - **CLI**: prompts in the terminal
 - **IDE / desktop app**: modal dialogs or inbox-style pending requests
 - **Embedded platform**: web UI, Slack, email, or your own integration
+- **A durable cloud host**: on an AWS Lambda durable function the same call becomes a callback that suspends the function at no compute cost, and on Amazon Bedrock AgentCore the run returns a "waiting for human" outcome that you answer by invoking the session again (see Part V)
 
 The procedure doesn’t change. That portability is the point.
 

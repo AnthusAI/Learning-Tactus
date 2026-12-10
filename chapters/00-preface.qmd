@@ -49,7 +49,8 @@ This book is designed to be read sequentially. Each chapter builds on the previo
 - **Part II** builds a useful agent workflow by iteratively extending a single running example: typed I/O, tools, state/idempotency, loops, and HITL.
 - **Part III** is about guardrails: safety and information security for “agents with power.” It begins by naming the **levers of control** you can pull beyond prompt engineering, then shows how to enforce boundaries with capability control, sandboxing, isolation boundaries, and secretless execution.
 - **Part IV** is about reliability at scale: behavior specs and evaluations to make sure the workflow keeps doing the right thing over time.
-- **Part V** ends with complete examples you can adapt.
+- **Part V** is about running anywhere: the same procedure on your machine, on a durable Lambda function and on AgentCore, plus reactive procedures that keep listening for events.
+- **Part VI** ends with complete examples you can adapt.
 
 Every code example in this book is a runnable `.tac` file. You can find them in the `code/` directory, organized by chapter.
 
