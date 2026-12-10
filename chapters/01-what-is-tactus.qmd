@@ -104,7 +104,7 @@ If you've written code in Python, JavaScript, or any similar language, you're re
 
 **Part IV: Reliability and Correctness at Scale** adds the testing and engineering patterns you need to trust the workflow unattended.
 
-**Part V: Running Anywhere** shows that the same procedure runs on your machine, on an AWS Lambda durable function, and on Amazon Bedrock AgentCore, and introduces reactive procedures that keep listening for events.
+**Part V: Running Anywhere** shows that the same procedure runs on your machine, on AWS Lambda, on a Lambda durable function, and on Amazon Bedrock AgentCore, and teaches reactive agents that answer events as a series of short runs.
 
 **Part VI: Putting It Together** ends with complete examples you can adapt to your own projects.
 
