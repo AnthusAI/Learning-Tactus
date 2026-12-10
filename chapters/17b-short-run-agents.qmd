@@ -10,9 +10,9 @@ The obvious design is a program that starts on Monday and keeps running. This ch
 
 From the outside, a series of such **short runs** looks like one agent that has been working all day. From the inside, each run is a normal Tactus procedure that you can test, read and rerun like any other. There is no long-lived process to babysit, restart or pay for while it sits idle.
 
-::: {.callout-warning}
-## Preview feature
-Sessions, `ShortRunHost` and the `--short-run-session` option are built, but they are on a Tactus branch that is not in a release yet. Option and class names in this chapter come from that branch and may change before it merges. The AWS parts (AgentCore and Lambda) have not been run by this book. Everything that is shown with output below was run locally with mocked agents.
+::: {.callout-note}
+## Available in Tactus 0.55.0
+Sessions, `ShortRunHost` and the `--short-run-session` option ship in Tactus 0.55.0. The AWS parts (AgentCore and Lambda) have not been run by this book. Everything that is shown with output below was run locally with mocked agents.
 :::
 
 ## Three Ideas That Are Easy to Mix Up

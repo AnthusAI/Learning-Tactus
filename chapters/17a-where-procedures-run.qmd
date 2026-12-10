@@ -8,9 +8,9 @@ Here is the idea this chapter is built around:
 
 A *host* is the machine and service around your procedure. It decides where the saved steps live, how a run that is waiting gets continued, and what the surrounding machine can do. Your procedure decides none of them. It has no host in it. There is no Lambda primitive, no AgentCore primitive and no AWS import in the language.
 
-::: {.callout-warning}
-## Preview features
-The durable Lambda host and the AgentCore host are built, and they have been run on real AWS accounts, but at the time of writing they are still in open pull requests in the Tactus repository (durable Lambda in PR 145, AgentCore in PR 148) and are not in a release. Commands and option names in this chapter come from those branches and may change before they merge. The local host and the `Human.*` and `Procedure.defer` primitives are in every release.
+::: {.callout-note}
+## Available in Tactus 0.55.0
+The durable Lambda host (`tactus[aws-durable]`) and the AgentCore host (`tactus[agentcore]`) ship in Tactus 0.55.0, and both have been run on real AWS accounts. Install the extra for the host you use. Local runs, `Human.*` and `Procedure.defer` are in every release.
 :::
 
 ::: {.callout-note}
@@ -73,39 +73,7 @@ An [AWS Lambda durable function](https://docs.aws.amazon.com/lambda/latest/dg/du
 
 The Tactus repository has an example built for it, `examples/85-durable-long-running.tac`. It drafts an announcement, waits up to a day for a person's approval, and then waits out a cooling-off period before publishing:
 
-```lua
-Procedure {
-    input = {
-        topic = field.string{required = true},
-        cooling_off_until = field.string{default = "2030-01-01T00:00:00Z"}
-    },
-    output = {
-        approved = field.boolean{required = true},
-        announcement = field.string{required = true}
-    },
-    function(input)
-        local draft_turn = drafter({message = "Draft a two sentence announcement about: " .. input.topic})
-        local draft = tostring(draft_turn.output)
-
-        local approved = Human.approve({
-            message = "Publish this announcement? " .. draft,
-            timeout = 86400,
-            default = false
-        })
-
-        if not approved then
-            return { approved = false, announcement = "" }
-        end
-
-        Procedure.defer({
-            key = "cooling-off",
-            resume_at = input.cooling_off_until,
-            reason = "wait out the cooling-off period before publishing"
-        })
-
-        return { approved = true, announcement = draft }
-    end
-}
+```lua {file="code/chapter-17a/85-durable-long-running.tac" show-path="true"}
 ```
 
 It has three steps that matter: an agent turn, an approval with a one-day timeout, and a timed wait with `Procedure.defer`. Run its specifications on your machine, with no model and no AWS account:
