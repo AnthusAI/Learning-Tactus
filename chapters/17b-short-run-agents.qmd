@@ -55,16 +55,17 @@ Procedure {
 
 The input is one event. The output says what should happen next, and the host does it. The procedure does not send mail. It returns `reply_to` and `reply_body`, and whatever delivers events also delivers replies. That keeps retries, rate limits and credentials in one place where you can see them.
 
-The agent itself is a few lines. It has one tool, `refund`, and it ends each turn by calling `done` with the reply to send:
+The agent itself is a few lines. It has one tool, `refund`, and it ends each turn by calling `done` with the reply to send. The `amount` is optional, and leaving it out refunds the whole order:
 
 ```lua
 desk = Agent {
     provider = "openai",
     model = "gpt-6-luna",
     system_prompt = [[You work a support inbox. Customers write about orders.
-Refund an order with the refund tool when the customer asks for one, then call done with
-the reply to send. If the customer asks about an earlier message, answer from the
-conversation so far. Keep replies to two sentences.]],
+Refund an order with the refund tool when the customer asks for one. Leave the amount out to
+refund the whole order. Then call done with reason set to the exact reply to send to the
+customer, written to the customer, in two sentences at most. If the customer asks about an
+earlier message, answer from the conversation so far.]],
     tools = { done },
     inline_tools = {
         {
@@ -72,15 +73,31 @@ conversation so far. Keep replies to two sentences.]],
             description = "Refund an order",
             input = {
                 order_id = field.string{required = true},
-                amount = field.number{required = true}
+                amount = field.number{description = "Leave out to refund the whole order"}
             },
             handler = function(arguments)
+                if arguments.amount == nil then
+                    return "Refunded the whole of order " .. arguments.order_id
+                end
                 return "Refunded " .. arguments.amount .. " on order " .. arguments.order_id
             end
         },
     }
 }
 ```
+
+The reply is the `reason` of the `done` call. A model does not always follow that instruction, and it can answer with a table instead, so the procedure falls back to a helper that turns whatever the agent returned into text. Without the helper, `tostring` on a table would put something like `table: 0x...` into a customer's mail:
+
+```lua
+local function reply_text_from(agent_output)
+    if type(agent_output) == "table" then
+        return tostring(agent_output.reply_body or Json.encode(agent_output))
+    end
+    return tostring(agent_output or "")
+end
+```
+
+In `handle_email` the reply is chosen with `local reply_body = ((done.last_call() or {}).args or {}).reason or reply_text_from(turn.output)`. A real-model run found these problems in an earlier version of this example, and the code above is the fixed one.
 
 Notice the sentence "If the customer asks about an earlier message, answer from the conversation so far." That only works if the conversation really does carry over from one run to the next. Sessions are what make it true.
 
