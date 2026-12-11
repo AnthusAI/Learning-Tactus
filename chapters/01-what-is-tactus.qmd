@@ -63,7 +63,7 @@ Tactus has testing built in for this new reality. BDD specifications define expe
 
 **Compact and readable.** A complete agent definition fits in 30-50 lines. This matters when AI coding agents need to read and modify your agent definitions.
 
-**Sandboxed execution.** Tactus runs in a restricted Lua environment. Safe for user-contributed code, multi-tenant platforms, or AI-generated agents.
+**Constrained execution.** Tactus runs in a restricted Lua environment, with policy over every action and an optional Docker sandbox. That suits AI-generated agents and code you have reviewed. For code from strangers or many tenants, read the trust model chapter first: the Lua VM is not a containment boundary, so you need the container and more. Not sure Tactus fits? The next chapter says when it does and when it does not.
 
 ## How Does Tactus Compare to Other Frameworks?
 
@@ -119,4 +119,4 @@ Before moving on, make sure you can run Tactus:
 
 If you see output with a greeting, you're ready to continue.
 
-In the next chapter, we’ll dive into **transparent durability**—how Tactus checkpoints workflows so they can pause, crash, and resume without losing their place.
+In the next chapter, we’ll check whether Tactus fits your problem, and in the one after that we’ll dive into **transparent durability**—how Tactus checkpoints workflows so they can pause, crash, and resume without losing their place.

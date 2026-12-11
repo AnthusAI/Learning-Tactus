@@ -91,4 +91,4 @@ We’re turning the recap draft into a workflow that can actually integrate with
 - The “send” tool is a stub (no side effects).
 - The draft is structured data (so the send step isn’t scraping text).
 
-Next, we’ll make this integration retry-safe by adding state, idempotency guards, and stages.
+Next, we’ll make this integration retry-safe by adding state and idempotency guards.

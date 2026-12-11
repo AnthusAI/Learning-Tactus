@@ -68,25 +68,24 @@ The best idempotency guard is often *an idempotency key supported by the externa
 
 This book’s examples use a stubbed `send_email`, but the workflow shape is the same.
 
-## Make Workflows Legible With Stages
+## Make Workflows Legible With Progress Markers
 
-State makes workflows correct. Stages make them understandable.
+State makes workflows correct. A progress marker makes them understandable.
 
-At the top of a file, declare the stages you expect:
+Earlier versions of Tactus had a `Stages` declaration and a `Stage.set` call for this. Both are gone, and a procedure that still calls them fails with `attempt to call a nil value (global 'Stages')`. The replacement is not a new feature. It is ordinary state: a field that holds the name of the phase the procedure is in.
 
-```lua {file="code/chapter-08/35-meeting-recap-idempotent-send.tac" snippet="stages-declare" show-path="true"}
+Declare the field with the rest of your state, then set it as the procedure advances:
+
+```lua {file="code/chapter-08/35-meeting-recap-idempotent-send.tac" snippet="phase-marker-example" show-path="true"}
 ```
 
-Inside your procedure, set/advance stages as you go:
+Because the marker lives in state, it is checkpointed like everything else, and this pays off in three ways:
 
-```lua {file="code/chapter-08/35-meeting-recap-idempotent-send.tac" snippet="stage-set-example" show-path="true"}
-```
+- traces and saved state are easier to read ("where did it stop?")
+- specs can assert progress (`the state phase should be complete`)
+- UIs can show operators what's happening without parsing logs
 
-This pays off in three ways:
-
-- traces are easier to read (“where did it stop?”)
-- specs can assert progress (“stage should be complete”)
-- UIs can show operators what’s happening without parsing logs
+Pick a small set of phase names and keep them consistent. Nothing checks the values for you, so a typo is a silent bug. A spec that asserts the final phase catches it.
 
 ## Example: A Retry-Safe “Send” Step
 
@@ -96,7 +95,7 @@ It extends the running recap workflow with:
 
 - a `state.message_id` guard so “send” happens at most once
 - a `State.increment("send_attempts")` counter for observability
-- stage markers so you can see drafting → sending → complete
+- a `state.phase` marker so you can see drafting → sending → complete
 
 Run it:
 

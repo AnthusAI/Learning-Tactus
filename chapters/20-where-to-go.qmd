@@ -9,6 +9,7 @@ Congratulations on completing *Learning Tactus*! You now have the foundation to 
 
 ## Taking It to Production
 
+- Before you run procedures you did not write, or put Tactus in front of other people's data, reread the trust model and threat model chapter in Part III and run untrusted procedures in the Docker sandbox, never with `--no-sandbox`
 - On AWS, run agents on AgentCore by default, use a Lambda durable function for workflows with long pauses, and plain Lambda for light event handlers (Part V)
 - Build an agent that reacts to an inbox or a feed from short runs, with a session for its memory
 - Reach for a reactive procedure only when you want one always-on process with inspectable rules

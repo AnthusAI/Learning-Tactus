@@ -1,8 +1,5 @@
 -- Simple Tactus procedure without agents for BDD testing
--- This example uses only state and stage primitives, no LLM calls required
-
--- Stages
-Stages({"start", "middle", "end"})
+-- This example uses only state primitives, no LLM calls required
 
 -- Procedure with input, output, and state defined inline
 Procedure {
@@ -15,24 +12,21 @@ Procedure {
     },
     state = {
         counter = field.number{description = "Working counter", default = 0},
+        phase = field.string{description = "Progress marker", default = "not_started"},
         message = field.string{description = "Working message", default = ""}
     },
     function(input)
-  -- Initialize
-  Stage.set("start")
+  state.phase = "start"
 
-  -- Do work
   local target = input.target_count or 5
   for i = 1, target do
     state.counter = i
   end
 
-  -- Transition to middle
-  Stage.set("middle")
+  state.phase = "middle"
   state.message = "halfway"
 
-  -- Complete
-  Stage.set("end")
+  state.phase = "end"
   state.message = "complete"
 
   return {
@@ -45,29 +39,24 @@ end
 -- BDD Specifications
 Specifications([[
 Feature: Simple State Management
-  Test basic state and stage functionality without agents
+  Test basic state functionality without agents
 
   Scenario: State updates correctly
     Given the procedure has started
     When the procedure runs
     Then the state counter should be 5
     And the state message should be complete
-    And the stage should be end
+    And the state phase should be end
     And the procedure should complete successfully
 
-  Scenario: Stage transitions work
+  Scenario: Outputs are returned
     Given the procedure has started
     When the procedure runs
-    Then the stage should transition from start to middle
-    And the stage should transition from middle to end
+    Then the output final_count should be 5
+    And the output message should be complete
 
   Scenario: Iterations are tracked
     Given the procedure has started
     When the procedure runs
     Then the total iterations should be less than 10
 ]])
-
--- Custom steps can be added here if needed
--- step("custom assertion", function(input)
---   assert((state.counter or 0) > 0)
--- end)

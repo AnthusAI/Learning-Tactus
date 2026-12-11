@@ -56,7 +56,7 @@ jobs:
           for file in code/**/*.tac; do
             if [ -f "$file" ]; then
               echo "Testing $file..."
-              tactus test "$file" || true
+              tactus test "$file" --mock || true
             fi
           done
         env:

@@ -122,7 +122,7 @@ You’ll learn the details in Part III (including a control-surface view of why 
 - `tactus run` requires the container sandbox (and errors if Docker isn’t available, unless you explicitly opt out with `--no-sandbox` or `sandbox.enabled: false`).
 - The sandbox keeps the runtime container **secretless** while model calls happen via a host-side broker, and you can remove its networking with `sandbox.network: none`.
 
-If you don’t have Docker, you can still run Tactus locally with language-level sandboxing—but you won’t have dev/prod parity for container isolation (and the strongest “fresh per run” filesystem boundary).
+If you don’t have Docker, you can still run Tactus locally with `--no-sandbox`. Language-level sandboxing and policy still apply, and `File` stays inside the procedure's folder, but you won’t have dev/prod parity for container isolation, and a procedure you did not write is not contained. Run procedures you do not trust in the Docker sandbox, never with `--no-sandbox`. The trust model chapter in Part III explains why.
 
 ## Real Runs (Requires a Provider Key)
 
