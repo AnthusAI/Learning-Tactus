@@ -51,6 +51,28 @@ Outputs are your contract with callers. Steps include:
 
 Pattern matching is especially useful for “human-ish” text where exact matches are brittle.
 
+## Decision Steps
+
+A `Decision` (see the decisions chapter in Part II) has four steps of its own: one to set an answer and three to check what was asked and answered.
+
+- `Given the decision "{decision}" answers "{question}" with {value}`
+- `the decision "{decision}" should be asked exactly {n} time(s)`
+- `the decision "{decision}" should not be asked`
+- `the answer "{question}" of decision "{decision}" should be {value}`
+
+The `Given` step sets one question's answer for this scenario, over the answer in the file's `Mocks` block. In the last step, a string checks the verdict, choice or level, and a number checks the probability or score.
+
+Example:
+
+```gherkin
+Given the decision "reply_check" answers "safe_to_send" with 0.6
+When the procedure runs
+Then the decision "reply_check" should be asked exactly 1 time
+And the answer "safe_to_send" of decision "reply_check" should be "unsure"
+```
+
+Setting an answer in the middle of the thresholds is how you test the "unsure" branch, which is usually the one that sends work to a person.
+
 ## Running the Procedure (When Steps)
 
 Most specs follow the same shape:

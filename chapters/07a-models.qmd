@@ -80,3 +80,7 @@ tactus models evaluate code/chapter-07a/10-model-naive-bayes-imdb.tac --model im
 
 This does not re-train; it evaluates a registry-backed model version against the declared test data.
 
+## Looking Ahead
+
+A Model is something you train and own. The next chapter covers a different way to get a predictable judgment into a procedure: a decision model, which answers closed questions with calibrated numbers and needs no training on your side.
+

@@ -8,7 +8,7 @@ Capability control decides which tools an agent *has*. The Lua sandbox and conta
 
 Those are rules about **what happens when**, and they are awkward to scatter through prompts and `if` statements. Tactus gives them their own layer: **policy**.
 
-A policy is a set of rules, written in [Dogwood](https://github.com/dogwood-policy/dogwood), that decides which actions an agent may take. The Tactus runtime checks every action against the policy *before* it happens: every tool call, MCP tool call and model call an agent makes, every sub-procedure call, and every interaction with a person.
+A policy is a set of rules, written in [Dogwood](https://github.com/dogwood-policy/dogwood), that decides which actions an agent may take. The Tactus runtime checks every action against the policy *before* it happens: every tool call, MCP tool call and model call an agent makes, every decision asked, every sub-procedure call, and every interaction with a person.
 
 If the policy allows an action, it runs. If the policy denies it, it does not run, the agent is told which rule said no, and the procedure carries on so the agent can choose something else.
 
@@ -62,6 +62,7 @@ Every action has a name in the `Tactus` namespace and belongs to a group, so one
 | an agent calls a tool | `Tactus::Action::"send_email"` (the tool's name) | `"Tool"` |
 | an agent calls an MCP tool | `Tactus::Action::"<server>_<tool>"` | `"McpTool"` |
 | an agent calls its model | `Tactus::Action::"model.call"` | `"Model"` |
+| code asks a decision | `Tactus::Action::"reply_check"` (the decision's name) | `"Decision"` and `"Model"` |
 | code calls a sub-procedure | `Tactus::Action::"procedure.call"` | `"Procedure"` |
 | code asks a person | `Tactus::Action::"human.approve"`, `"human.input"`, and so on | `"Human"` |
 
@@ -92,6 +93,44 @@ Each rule is one sentence of your threat model:
 Because the runtime records every action and its outcome, these rules cannot be fooled by the agent forgetting, or by a prompt injection telling it to ignore earlier instructions. The history is not in the model's context. It is in the runtime.
 
 The history also survives a pause. If the procedure stops for a human approval (see the human-in-the-loop chapter) and resumes later, even in another process, the rules still see everything that happened before the pause.
+
+## A Decision That Guards an Action
+
+The decisions chapter in Part II ended with a promise: a rule that lets a reply go out only after a check has passed. Here it is. The example for this section is `code/chapter-12a/75-decision-guards-an-action.tac`.
+
+The check is a decision with one question and two thresholds:
+
+```lua {file="code/chapter-12a/75-decision-guards-an-action.tac" snippet="decision" show-path="true"}
+```
+
+Every `Decision` is a policy action named after it, and policy records its answers. So a rule can require one:
+
+```lua {file="code/chapter-12a/75-decision-guards-an-action.tac" snippet="policy" show-path="true"}
+```
+
+With `send_only_after_a_passed_check`, `send_reply` cannot run unless `reply_check` answered `safe_to_send` with the verdict `"yes"` in the last five minutes. It does not matter what the procedure's code does or what an agent decides: the runtime refuses the call.
+
+To make that point, the example's procedure does not look at the verdict at all before it tries to send:
+
+```lua {file="code/chapter-12a/75-decision-guards-an-action.tac" snippet="procedure" show-path="true"}
+```
+
+The code always attempts the send, and the policy decides whether it happens. A denied call raises an error in procedure code, which is why the send is wrapped in `pcall`.
+
+**An unsure answer is not a pass.** The rule asks for the verdict `"yes"`, so a probability of 0.6, which is above `no_below` and below `yes_above`, does not open the gate. The example's specification checks exactly that, along with the two clear cases:
+
+```lua {file="code/chapter-12a/75-decision-guards-an-action.tac" snippet="specs" show-path="true"}
+```
+
+```bash
+tactus test code/chapter-12a/75-decision-guards-an-action.tac --mock
+```
+
+Three things to know when you write rules like this:
+
+- **Match on `verdict`, `choice` and `level`.** Rules match recorded values by equality, so declare thresholds on any question a rule depends on and write the rule against the verdict rather than a number.
+- **Evidence is never recorded.** Policy keeps the answers: `probability` and `verdict` for a `yes_no` question, `choice`, `confidence` and `verdict` for a `choice`, and `score`, `level`, `confidence` and `verdict` for a `score`. `tactus policy schema` prints each decision's action with its fields.
+- **Policy can also govern the asking.** A rule on `Tactus::Action::"Decision"` covers every decision, and a rule on the decision's name covers one. A rule on the `"Model"` group, such as an operator's limit on model providers, applies to decisions as well as agents.
 
 ## Two Layers: Author and Operator
 

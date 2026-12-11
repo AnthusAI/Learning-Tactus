@@ -59,7 +59,7 @@ quarto render
 ## Book Structure
 
 - **Part I: Foundations** — What Tactus is, when it is (and is not) the right tool, plus transparent durability, everything-as-code, and a quick install to run the examples.
-- **Part II: Build a Useful Agent** — A single running example, iteratively extended until it’s useful (including HITL).
+- **Part II: Build a Useful Agent** — A single running example, iteratively extended until it’s useful (including HITL), plus trainable models and decision models for predictable inference.
 - **Part III: Guardrails (Safety + InfoSec)** — Capability control, policy, sandboxing, isolation boundaries, secretless execution, and the trust model and threat model.
 - **Part IV: Reliability and Correctness at Scale** — Behavior specs and evaluations.
 - **Part V: Running Anywhere** — The same procedure on your machine, on plain Lambda, on durable Lambda and on AgentCore, plus reactive agents built from short runs and the always-on reactive procedure.
