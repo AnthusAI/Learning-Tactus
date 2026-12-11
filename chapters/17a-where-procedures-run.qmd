@@ -101,7 +101,7 @@ One rule from the durability chapter matters more here: when a function resumes,
 You install the extra, then deploy the procedure with the stack from the examples repository:
 
 ```bash
-pip install "tactus[aws-durable]"
+pip install "tactus[aws-durable]>=0.55.0"
 ```
 
 The ready-made entry point is `tactus.adapters.aws_durable.lambda_handler.handler`. You package your `.tac` file with it and point `TACTUS_PROCEDURE_PATH` at the file. The invocation payload is the procedure's input. A CDK stack in the `Tactus-examples` repository deploys the function with an alias named `live`, plus a small HTTP endpoint that carries approvals to the callback. Starting a run and answering it look like this:
@@ -165,7 +165,7 @@ The run replays its saved steps and continues from the first step that has no re
 Deploying is four commands. The adapter packages Tactus and your procedure into a zip, with no container to build:
 
 ```bash
-pip install "tactus[agentcore]"
+pip install "tactus[agentcore]>=0.55.0"
 
 tactus agentcore package examples/85-durable-long-running.tac -o app.zip
 tactus agentcore deploy app.zip --procedure procs/85-durable-long-running.tac \
