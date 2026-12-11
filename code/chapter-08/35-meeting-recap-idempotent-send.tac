@@ -1,19 +1,5 @@
 -- Meeting Recap with Idempotent Send (Stubbed)
--- Demonstrates using state + stages to make side effects retry-safe.
-
--- snippet:start stages-declare
-Stages({"drafting", "sending", "complete"})
--- snippet:end stages-declare
-
--- snippet:start stage-set-example
--- Stage.set("drafting")
--- -- create draft...
---
--- Stage.set("sending")
--- -- call send tool (guarded)...
---
--- Stage.set("complete")
--- snippet:end stage-set-example
+-- Demonstrates using state + progress markers to make side effects retry-safe.
 
 finalize_recap = Tool {
     description = "Capture recap email fields as structured data",
@@ -79,13 +65,16 @@ Procedure {
     state = {
         message_id = field.string{description = "External message id (guards against double send)"},
         send_attempts = field.number{description = "Count of actual send attempts", default = 0},
+        phase = field.string{description = "Progress marker: drafting, sending, complete"},
         idempotency_key = field.string{description = "Stable key to de-duplicate sends"},
         draft_subject = field.string{description = "Draft subject (for debugging)"},
         draft_body = field.string{description = "Draft body (for debugging)"},
         draft_action_items = field.array{description = "Draft action items (for debugging)"}
     },
     function(input)
-        Stage.set("drafting")
+        -- snippet:start phase-marker-example
+        state.phase = "drafting"
+        -- snippet:end phase-marker-example
 
         local message = "Recipient: " .. input.recipient_name .. "\n\nNotes:\n" .. input.raw_notes
 
@@ -114,7 +103,7 @@ Procedure {
                 return state.message_id
             end
 
-            Stage.set("sending")
+            state.phase = "sending"
 
             State.increment("send_attempts")
             state.idempotency_key = state.idempotency_key or ("recap:" .. input.recipient_email .. ":" .. (input.raw_notes or ""))
@@ -137,7 +126,7 @@ Procedure {
         local second_id = send_once()
         assert(second_id == first_id, "Idempotency guard failed: message id changed")
 
-        Stage.set("complete")
+        state.phase = "complete"
 
         return {
             subject = state.draft_subject,
@@ -177,6 +166,6 @@ Feature: Idempotent send step
     And the send_email tool should be called exactly 1 time
     And the state message_id should exist
     And the state send_attempts should be 1
-    And the stage should be complete
+    And the state phase should be complete
 ]])
 -- snippet:end specs-idempotent-send

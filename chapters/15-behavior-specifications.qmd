@@ -17,7 +17,7 @@ For agent workflows, a “test” is usually not “the exact output string matc
 A spec is a set of *invariants* that must hold:
 
 - a dangerous tool was never called
-- a stage transition happened
+- a state marker reached the expected value
 - state contains an idempotency marker after a side effect
 - outputs match a schema and basic constraints
 - the workflow fails fast when preconditions aren’t met
@@ -79,7 +79,7 @@ Three patterns show up again and again:
    - “the filesystem tool should not be called”
 2. **Assert state/progress markers.**
    - “the state message_id should exist”
-   - “the stage should be complete”
+   - “the state phase should be complete”
 3. **Assert shape and constraints of outputs.**
    - “output subject should match pattern …”
    - “output action_items should exist”

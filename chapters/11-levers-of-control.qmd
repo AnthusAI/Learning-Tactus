@@ -15,7 +15,7 @@ So the natural question is: **how do you control the monkey?**
 There isn’t one answer. There are multiple “handles” you can grab, at different layers:
 
 - You can **train the monkey** (“don’t do that”) — prompts, examples, and model choice.
-- You can **change the routine** — move decisions into deterministic code, add stages, add checks, add retries.
+- You can **change the routine** — move decisions into deterministic code, add phases, add checks, add retries.
 - You can **take the razor blade away** — don’t grant the capability in the first place.
 - You can **write rules for the monkey** — policy that allows or denies each action, using what already happened in the run.
 - You can **put the monkey in a cage** — isolation and sandboxing so mistakes are contained.
@@ -44,7 +44,7 @@ Here’s a visual placeholder for the stack (replace with an Excalidraw diagram 
 ```{mermaid}
 flowchart TB
   MB["Model behavior<br/>(prompts, examples, model choice)"]
-  OC["Orchestration code<br/>(procedures, stages, checks)"]
+  OC["Orchestration code<br/>(procedures, phases, checks)"]
   Capabilities["Capabilities<br/>(tools + context, principle of least privilege)"]
   Isolation["Isolation boundaries<br/>(Lua VM, containers, brokers)"]
   Humans["Humans<br/>(approve, review, input)"]
@@ -69,7 +69,7 @@ It matters—but it’s the *softest* control. It can reduce mistakes; it can’
 This is the “workflow is the product” lever:
 
 - split drafting from side effects
-- make stages explicit (so you can gate transitions)
+- make phases explicit with a state marker (so you can gate transitions)
 - encode success criteria as checks
 - cap retries and surface failures clearly
 
@@ -81,7 +81,7 @@ In Tactus, tools are explicit capabilities. The most reliable safety policy is t
 
 - don’t give the model a dangerous tool
 - don’t give it broad tools when narrow ones work
-- enable tools only for the stage/turn that needs them
+- enable tools only for the phase/turn that needs them
 
 ### Lever 4: Put the monkey in a cage (containment)
 
@@ -108,7 +108,7 @@ If you can’t see behavior over time, you can’t control it over time.
 This includes:
 
 - durable traces and inspectable `state`
-- stage markers to make progress legible
+- phase markers in state to make progress legible
 - specs for invariants (“never do X”)
 - evaluations for reliability over a distribution (“how often does it work?”)
 
@@ -117,11 +117,11 @@ This includes:
 | Lever | What it accomplishes | Where it shows up in Tactus | Where it shows up in this book |
 |---|---|---|---|
 | Train the monkey | reduce error rate | agent prompts, examples, model choice | Part II patterns; evals in Part IV |
-| Change the routine | make behavior structured and testable | procedures, stages, checks, bounded loops, structured outputs | Parts II + IV (loop + specs/evals) |
-| Take the blade away | prevent whole classes of incidents | explicit tool lists; per-stage tool enabling; brokers | Ch 12–14 |
+| Change the routine | make behavior structured and testable | procedures, phases, checks, bounded loops, structured outputs | Parts II + IV (loop + specs/evals) |
+| Take the blade away | prevent whole classes of incidents | explicit tool lists; per-turn tool enabling; brokers | Ch 12–14 |
 | Put it in a cage | contain damage when mistakes happen | Lua sandbox; container isolation | Ch 13 (and reinforced by Ch 14) |
 | Human handoff | accountability before risk | `Human.review/approve/input` | Ch 10 (and reinforced in Part III) |
-| Dashboards + alarms | detect drift and enforce policy | traces/state/stages; specs; evals | Ch 15–17 and throughout |
+| Dashboards + alarms | detect drift and enforce policy | traces and state; specs; evals | Ch 15–17 and throughout |
 
 ## A Compact “Leverage Map”
 
@@ -129,11 +129,11 @@ This table is a practical way to choose levers. Start from the *risk/failure mod
 
 | If the problem looks like… | Strengthen these levers first | Typical Tactus moves |
 |---|---|---|
-| **We can’t tell what happened** | Information flow | add stages; persist state markers; log structured reasons; return structured outputs |
+| **We can’t tell what happened** | Information flow | persist state markers; log structured reasons; return structured outputs |
 | **Quality varies wildly across inputs** | Feedback loops | add checks + bounded retries; promote “taste” into testable constraints; add eval cases |
-| **It sometimes does the dangerous thing** | Boundaries + human oversight | default deny tools; stage tool access; require approval; keep side effects in deterministic code |
+| **It sometimes does the dangerous thing** | Boundaries + human oversight | default deny tools; per-turn tool access; require approval; keep side effects in deterministic code |
 | **Prompt injection / untrusted text changes behavior** | Boundaries + information flow | treat all text as untrusted; narrow tool access; validate tool args; record evidence in state |
-| **Retries are scary** | Workflow structure + information flow | idempotency markers; “send once” guards; explicit stage transitions |
+| **Retries are scary** | Workflow structure + information flow | idempotency markers; “send once” guards; explicit phase markers |
 | **We need auditability** | Information flow + human oversight + feedback loops | durable traces; explicit approvals; specs that encode policies; evaluation reports over time |
 
 This is the core idea: you’re not choosing between “prompting” and “engineering.” You’re expanding the set of levers you can pull when the system needs to be steered.

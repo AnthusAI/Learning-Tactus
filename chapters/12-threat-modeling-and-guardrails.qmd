@@ -20,8 +20,8 @@ They overlap, but the practical difference is useful:
 Tactus’s approach is to treat agent workflows as **untrusted execution** and apply **defense in depth**:
 
 1. **Capability control** (tools + context): the agent can only do what you explicitly allow.
-2. **Language sandboxing** (Lua VM): untrusted code can’t “escape” to the host runtime.
-3. **Container isolation** (Docker / cloud): untrusted code that can write files and run programs is still confined to an ephemeral environment (and in the Docker sandbox, the runtime can stay networkless while model calls are brokered).
+2. **Language sandboxing** (Lua VM): honest or mistaken code stays inside the capabilities Tactus provides. It is not a wall against code written to break out, which is what the container is for (see the trust model chapter).
+3. **Container isolation** (Docker / cloud): code you do not trust, including code that can write files and run programs, is confined to an ephemeral environment (and in the Docker sandbox, the runtime can stay networkless while model calls are brokered).
 4. **Secretless architecture** (brokers): even inside a container, the runtime doesn’t have credentials to steal.
 
 These layers solve different problems. Language sandboxing and containers are primarily about **system safety** and **isolation** (what code can touch, and what state can leak across runs). Brokers are primarily about **information security** (where secrets live, and who can use them). In production you often want multiple layers at once.
@@ -88,34 +88,30 @@ Controls should be enforceable, not aspirational. “The prompt says don’t lea
 Tactus gives you controls in three places:
 
 - at the **tool boundary** (schemas + deterministic code)
-- in the **orchestration code** (principle of least privilege + stage gating)
+- in the **orchestration code** (principle of least privilege + per-turn tool gating)
 - at **execution boundaries** (sandboxing + secretless execution)
 
 ## Control Layer 1: Capability-Based Design (Default Deny)
 
-In Tactus, tools are explicit capabilities. In a fresh runtime:
+In Tactus, tools are explicit capabilities. The **agent** can only do what you give it: the tools you list for it, with policy checking every call.
 
-- no filesystem access
-- no network access
-- no environment access
-
-The agent can only do what you give it.
+Be careful to separate that from what the procedure's own Lua code can do. Without the Docker sandbox, procedure code can use `File` inside its own folder, read environment variables the operator has allowed, and make network requests through standard library modules. The operator can widen file and environment access, and the procedure cannot. The trust model chapter lays out exactly what each mode allows.
 
 This is the opposite of the “agent script” model where the agent runs in a general-purpose Python process with ambient authority (filesystem, env vars, network) and you *hope* it behaves.
 
-### The principle of least privilege, applied per stage
+### The principle of least privilege, applied per turn
 
-In security terms, the **principle of least privilege** means: grant only what’s required, scope it tightly, and remove it when it’s no longer needed. In agent workflows, the practical version is staged (and per-turn) tool access.
+In security terms, the **principle of least privilege** means: grant only what’s required, scope it tightly, and remove it when it’s no longer needed. In agent workflows, the practical version is per-turn tool access.
 
-The most practical pattern you’ll use is **staged tool access**:
+The most practical pattern you’ll use is **per-turn tool access**, where each turn names the tools it may use:
 
-1. Drafting stage: allow only drafting tools (and maybe read-only tools).
-2. Review stage: allow HITL, and maybe a formatting tool.
-3. Send stage: allow the side-effect tool only after explicit approval.
+1. Drafting turns: allow only drafting tools (and maybe read-only tools).
+2. Review turns: allow HITL, and maybe a formatting tool.
+3. Send turns: allow the side-effect tool only after explicit approval.
 
 In Part II we already used this idea informally. In this part, treat it as a security control.
 
-This is also where many interactive agent environments fall down: the model often has a broad, always-on toolbelt and more context than it strictly needs at any given moment. Staged (and per-turn) tool access lets you apply the principle of least privilege with much finer granularity.
+This is also where many interactive agent environments fall down: the model often has a broad, always-on toolbelt and more context than it strictly needs at any given moment. Per-turn tool access lets you apply the principle of least privilege with much finer granularity.
 
 ### Keep “dangerous tools” out of the agent tool list
 

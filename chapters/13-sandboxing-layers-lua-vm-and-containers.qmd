@@ -2,7 +2,7 @@
 
 In the last chapter we treated the agent like what it is in production: **untrusted execution with the ability to take actions**.
 
-Capability control (tools + stages + approvals) is the first line of defense. That’s the **principle of least privilege** applied to agents: grant only the tools and context required for the current stage. But once you start giving agents real power—writing files, generating code, running programs—you also want a *cage*:
+Capability control (tools + per-turn tool sets + approvals) is the first line of defense. That’s the **principle of least privilege** applied to agents: grant only the tools and context required for the current turn. But once you start giving agents real power—writing files, generating code, running programs—you also want a *cage*:
 
 > If the monkey has a razor blade, it shouldn’t be standing in your living room.
 
@@ -23,24 +23,33 @@ Lua is widely used in environments where you *must* execute untrusted code safel
 Tactus uses that property directly:
 
 - `.tac` code runs in a **restricted Lua VM**
-- the standard library is limited to safe functionality
-- there is no ambient filesystem/network/OS access
-- all I/O goes through **tools you provide**
+- Lua's `io`, the real `os`, `load`, `dofile` and the Python bridge are removed
+- the host is reached only through Tactus primitives, standard library modules, host-registered modules and declared tools
+- file access goes through `File` and `tactus.io`, which are confined as described below
 
-This is why Tactus can credibly talk about running user-contributed procedures. In Python, “just sandbox it” is not a real option; in Lua, it’s the default operating model.
+This is a good fit for orchestration code that an AI model wrote or edited and a person reviewed: honest code that may be wrong stays inside the capabilities Tactus provides. In Python, “just sandbox it” is not a real option; in Lua, restricting the language is the default operating model.
+
+::: {.callout-warning}
+The Lua sandbox runs in the same process as the Tactus runtime. It is **not a containment boundary against code written to break out**. If you do not trust the author of a procedure, run it in the Docker sandbox. The trust model chapter explains who to trust with what.
+:::
 
 ### What this protects against
 
-Lua sandboxing primarily protects the **host application** from untrusted orchestration code:
+Lua sandboxing primarily protects the **host application** from mistakes in orchestration code:
 
 - no arbitrary imports of privileged host libraries
 - no `os.execute` / shell escapes
-- no direct file reads/writes
-- no direct network calls
+- no raw `io` library
 
-But it does *not* solve everything.
+But it does *not* solve everything. Procedure code keeps some capabilities on purpose, and they are powerful:
 
-If you provide a filesystem tool and a network tool, then the agent can still cause harm through those capabilities. That’s why we need OS-level isolation.
+- **Files.** `File` and `tactus.io` read and write inside the procedure's folder. Paths that leave it, absolute paths through `tactus.io`, and the runtime's own `.tactus` and `.tac` folders, policy file and saved state are refused. Since Tactus 0.56.0 this holds under `--no-sandbox` as well. The operator can allow another folder for `File` with `--allow-files <folder>`; the procedure cannot.
+- **Environment variables.** `os.getenv` returns only variables the operator allowed with `--allow-env <NAME>`; everything else reads as `nil`, apart from `TACTUS_MOCK_MODE`. Each read is also a policy action.
+- **Network and host programs.** Standard library modules such as `tactus.web` can make network requests, and tools declared with `cli.` or `plugin.` run with the operator's rights when no container is used.
+
+Versions up to 0.55 allowed files and environment variables by default. If a procedure that worked before now fails with `File access refused` or reads `nil` from `os.getenv`, see the Tactus upgrade notes linked from the trust model chapter.
+
+These defaults stop mistakes and stop a procedure from helping itself to your files and keys. They are enforced in the same process as the procedure, so they are not containment of hostile code. If you provide a filesystem tool and a network tool, the agent can also still cause harm through those capabilities. That’s why we need OS-level isolation.
 
 ## Layer 2: Container Isolation (OS-Level)
 
@@ -141,7 +150,7 @@ In practice, a good development setup looks like:
 
 - press Run in the IDE
 - the procedure executes inside a container
-- you still see streaming output, tool calls, and stage transitions in real time
+- you still see streaming output, tool calls, and state changes in real time
 
 That parity is the point: you develop with the same isolation model you deploy with.
 

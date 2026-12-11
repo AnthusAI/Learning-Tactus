@@ -140,7 +140,7 @@ The solution is creating narrow, well-defined scenarios where agents apply their
 - **Manage the information flow** between task executions
 - **Change instructions** as the workflow progresses
 
-In computer security, this is the **principle of least privilege**: give an actor the smallest set of capabilities and information it needs to do its job, for the shortest time, and nothing more. Tactus makes that practical for AI agents by letting you grant tools and context per stage (and even per turn), instead of running with a permanent, always-on toolbelt.
+In computer security, this is the **principle of least privilege**: give an actor the smallest set of capabilities and information it needs to do its job, for the shortest time, and nothing more. Tactus makes that practical for AI agents by letting you grant tools and context per phase of the procedure (and even per turn), instead of running with a permanent, always-on toolbelt.
 
 ## Beyond Chat: Embedded Agent Programs
 
@@ -153,7 +153,7 @@ Tactus is designed to be embedded into applications so agent programs can intera
 - request missing information with `Human.input({ ... })`
 - request a review (and allow edits) with `Human.review({ ... })`
 - request approval before irreversible actions with `Human.approve({ ... })`
-- emit high-level stages, logs, and traces for monitoring and operations
+- emit high-level progress markers, logs, and traces for monitoring and operations
 
 That’s why HITL is a set of language primitives rather than a framework convention: the procedure declares **what** it needs, and the host application decides **how** to render it—CLI prompts, web modals, Slack messages, email links, or your own UI components.
 
@@ -172,7 +172,7 @@ One way to see the shift is as a set of control surfaces. Prompts are one lever�
 ```{mermaid}
 flowchart TB
   MB["Model behavior<br/>(prompts, examples, model choice)"]
-  OC["Orchestration code<br/>(procedures, stages, checks)"]
+  OC["Orchestration code<br/>(procedures, phases, checks)"]
   Capabilities["Capabilities<br/>(tools + context, principle of least privilege)"]
   Isolation["Isolation boundaries<br/>(Lua VM, containers, brokers)"]
   Humans["Humans<br/>(approve, review, input)"]

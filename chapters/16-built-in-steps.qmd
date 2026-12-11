@@ -25,22 +25,20 @@ Then the send_email tool should not be called
 And the finalize_recap tool should be called
 ```
 
-## State and Stage Assertions
+## State Assertions
 
-State is how you encode “what happened” in a durable workflow. Stages are how you make progress legible.
+State is how you encode “what happened” in a durable workflow, including progress markers such as a `phase` field.
 
 Useful steps include:
 
 - `the state {key} should exist`
 - `the state {key} should be {value}`
-- `the stage should be {stage}`
-- `the stage should transition from {a} to {b}`
 
 Example:
 
 ```gherkin
 Then the state message_id should exist
-And the stage should be complete
+And the state phase should be complete
 ```
 
 ## Output Assertions
@@ -100,7 +98,7 @@ In Part II, we already used built-in steps to assert things like:
 
 - “send_email is called exactly once”
 - “state.message_id exists”
-- “stage is complete”
+- “state phase is complete”
 
 In this part, we’ll use the same step library to make our safety and reliability policies executable.
 

@@ -23,6 +23,7 @@ book:
     - part: "Part I: Foundations"
       chapters:
         - chapters/01-what-is-tactus.qmd
+        - chapters/01a-when-to-use-tactus.qmd
         - chapters/02-transparent-durability.qmd
         - chapters/03-everything-as-code.qmd
         - chapters/04-installation.qmd
@@ -42,6 +43,7 @@ book:
         - chapters/12a-policy-rules-for-what-agents-may-do.qmd
         - chapters/13-sandboxing-layers-lua-vm-and-containers.qmd
         - chapters/14-secretless-execution.qmd
+        - chapters/14a-trust-model-and-threat-model.qmd
     - part: "Part IV: Reliability and Correctness at Scale"
       chapters:
         - chapters/15-behavior-specifications.qmd

@@ -19,7 +19,8 @@ Specifications([[
 Feature: Procedure skeleton
   Scenario: Returns greeting
     Given the procedure has started
-    When the procedure runs with param name="World"
+    And the input name is "World"
+    When the procedure runs
     Then the procedure should complete successfully
     And the output greeting should match pattern "^Hello, "
 ]])
