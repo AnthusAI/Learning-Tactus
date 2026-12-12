@@ -1,0 +1,284 @@
+# Calibrated Answers with Decisions
+
+The last chapter used a model you train yourself to make a small, predictable judgment. This chapter is about a kind of model you do not train: a **decision model**.
+
+A decision model answers closed questions about evidence. You give it some evidence (a message, a record, a conversation) and a set of questions, and it returns one answer per question: a probability for a yes or no question, one of your options for a choice, a level on your scale for a score. It does not write text.
+
+In Tactus, a `Decision` block declares the questions once. Calling it sends the evidence and every question in one request and returns one answer per question.
+
+## Why Not Just Ask an Agent?
+
+You could ask an agent "is this customer asking for a refund?" and read its reply. Two things go wrong when you build on that.
+
+First, the reply is text. Your code has to pull a yes or a no out of a sentence, and the sentence changes from one run to the next.
+
+Second, and more important, you do not know how far to trust it. Ask an agent "how sure are you?" and it will say something like "about 90%", but nothing ties that figure to how often it is right.
+
+A decision model's numbers are **calibrated**: among the answers it gives with probability 0.9, about nine in ten are right. That is what makes the number useful. You can put a threshold on it, act on the answers that clear the threshold, and send the rest to a person, knowing roughly what error rate you have accepted.
+
+That is the reason to put a decision in front of anything that matters, and the reason thresholds are worth declaring. We will get to both.
+
+## Decision, Agent, or Classify?
+
+| You need | Use |
+| --- | --- |
+| A yes or no, a category or a rating, with a number you can put a threshold on | `Decision` |
+| Many checks on the same evidence in one request | `Decision` |
+| A check whose answer gates an action in policy | `Decision` |
+| Written text, a plan, tool calls, or a multi-step conversation | `Agent` |
+| A category from a general model when you have no decision model key | `Classify` |
+
+A decision is not the right tool when the answer needs explaining, when the options are not known in advance, or when the evidence is too large for one request.
+
+A good pattern, the same one as in the last chapter, is to let a decision handle the clear cases and bring in an agent or a person only for the rest.
+
+## Your First Decision
+
+The running example for this chapter is a support inbox. Messages arrive, and before anything else happens you want to know what each one is about. Start with a single question: is the customer asking for a refund?
+
+```lua {file="code/chapter-07b/10-decision-hello-world.tac" snippet="decision" show-path="true"}
+```
+
+Read it from the top:
+
+- **`triage`** is the decision's name. Mocks, specifications and policy rules all refer to it by that name.
+- **`provider` and `model`** say who answers. This block uses Typesafe's Jev model. The same block runs on OpenAI's Decisions API by changing two lines, `provider = "openai"` and `model = "gpt-6-luna"`, and nothing else in the procedure changes.
+- **`questions`** is a table of named questions. Each is built with `question.<type> { "instruction", ... }`. The first value is the instruction: a statement or question the model judges against the evidence.
+
+Calling the decision looks like calling a function. The first value is the evidence:
+
+```lua {file="code/chapter-07b/10-decision-hello-world.tac" snippet="procedure" show-path="true"}
+```
+
+The call returns a table with one entry per question, under the question's name. For a yes or no question, the answer's `probability` is the probability that the statement is true.
+
+You do not need a key to try it. The file declares a mock answer for the decision, and `tactus test --mock` never contacts a provider:
+
+```lua {file="code/chapter-07b/10-decision-hello-world.tac" snippet="mocks" show-path="true"}
+```
+
+```bash
+tactus test code/chapter-07b/10-decision-hello-world.tac --mock
+```
+
+You should see one scenario pass. We will come back to mocks at the end of the chapter.
+
+::: {.callout-note}
+To ask a real model, set the provider's key: `TYPESAFE_API_KEY` for Typesafe or `OPENAI_API_KEY` for OpenAI, in the environment, in a `.env` file next to the procedure, or in `.tactus/config.yml`. A call with no key fails with a message that names the variable to set.
+:::
+
+## Three Kinds of Question
+
+One question is rarely enough. For triage you also want to know which queue should take the message and how urgent it is. Those are different kinds of question, and a decision can ask all of them in the same request:
+
+```lua {file="code/chapter-07b/74-decision-triage.tac" snippet="decision" show-path="true"}
+```
+
+### `question.yes_no`
+
+A statement that is true or false. The answer is the probability that it is true.
+
+When the instruction alone leaves room for doubt, you can describe what each answer means with the optional `yes` and `no` fields:
+
+```lua
+is_complaint = question.yes_no {
+    "The customer is complaining.",
+    yes = "They express dissatisfaction with the product or service",
+    no = "They only ask a neutral question",
+}
+```
+
+### `question.choice`
+
+One option from a list you define. `options` is a table of names to descriptions, as above, or a plain list of names such as `options = { "billing", "technical", "sales" }`. A choice needs at least 2 options and takes at most 255. The model picks exactly one.
+
+### `question.score`
+
+A position on a scale you define. `levels` is an ordered list from lowest to highest, with 2 to 10 entries. Each entry is a name, or one name with its description, like `{ high = "Threatens to leave or names a deadline" }` above. The order matters because a score is a position on the scale: the first level is 0.
+
+Notice the instruction for `urgency`: it contains `{input.customer_name}`. Instructions can use `{input.name}` and `{state.name}`, which are filled in when the decision is called.
+
+::: {.callout-note}
+There is a fourth type, `question.box`, which locates something in an image. Images in evidence are not available yet, so a `question.box` fails when the procedure loads, with a message that says so.
+:::
+
+## Reading the Answers
+
+Here is the procedure that goes with the three questions:
+
+```lua {file="code/chapter-07b/74-decision-triage.tac" snippet="procedure" show-path="true"}
+```
+
+Each kind of question has its own answer fields:
+
+| Question | Fields |
+| --- | --- |
+| `yes_no` | `probability` (0 to 1) |
+| `choice` | `choice` (an option name), `confidence` (0 to 1), `probabilities` (option name to probability) |
+| `score` | `score` (a number from 0 to the last level's position), `level` (the name of the nearest level), `confidence`, `probabilities` (level name to probability) |
+
+So for a message such as "I was charged twice", the answers might read:
+
+```lua
+answers.wants_refund.probability      -- 0.98
+answers.wants_refund.verdict          -- "yes"
+answers.queue.choice                  -- "billing"
+answers.queue.probabilities.billing   -- 1.0
+answers.urgency.score                 -- 2.0
+answers.urgency.level                 -- "high"
+```
+
+A score is fractional on purpose. `1.4` on a three-level scale means the model put most of its weight on the middle level and some on the top one. `level` is the name of the nearest level, which is usually what your code wants.
+
+The procedure also calls `triage.last_call()`, which returns facts about the most recent call: the `provider`, the `model` version that actually answered, the `question_count`, the `request_count`, the `duration_ms` and the token `usage`. It returns nil before the first call.
+
+Every answer also has a `refused` field. A provider can decline to answer one question while answering the rest. That answer is `{ refused = true }` with no numbers, so check `refused` before reading numbers from a question that might be refused.
+
+That leaves `verdict`, which is the most important field in this chapter.
+
+## Thresholds: Yes, No, and Unsure
+
+A probability of 0.98 is a yes. A probability of 0.03 is a no. What is 0.55?
+
+The tempting answer is to round it. Code like `if probability > 0.5` turns every answer into a yes or a no, and the uncertain cases, which are exactly the ones most likely to be wrong, pass through as if they were clear.
+
+A threshold turns a number into a **three-way verdict** instead, so the uncertain middle is explicit:
+
+```lua
+wants_refund = question.yes_no {
+    "The customer is asking for a refund.",
+    yes_above = 0.7,
+    no_below = 0.3,
+}
+```
+
+With these thresholds, `answers.wants_refund.verdict` is `"yes"` at or above 0.7, `"no"` at or below 0.3, and `"unsure"` in between.
+
+Each question type has its own threshold:
+
+| Question | Threshold | `verdict` |
+| --- | --- | --- |
+| `yes_no` | `yes_above`, `no_below` | `"yes"` at or above `yes_above`, `"no"` at or below `no_below`, otherwise `"unsure"` |
+| `choice` | `unsure_below` | the chosen option, or `"unsure"` when `confidence` is below the threshold |
+| `score` | `unsure_below` | the level name, or `"unsure"` when `confidence` is below the threshold |
+
+With only `yes_above`, the verdict is `"yes"` or `"unsure"`. With only `no_below`, it is `"no"` or `"unsure"`. A question with no threshold has no `verdict` field, and you compare its numbers yourself.
+
+### Send "unsure" to a person
+
+Treat `"unsure"` as its own branch. The usual thing to do with it is ask a person, and Tactus already has the primitive for that: `Human.approve`.
+
+The next version of the triage procedure does exactly this. Its decision declares thresholds on both questions:
+
+```lua {file="code/chapter-07b/78-decision-unsure-asks-a-person.tac" snippet="decision" show-path="true"}
+```
+
+And its procedure has three paths for the refund question, one per verdict:
+
+```lua {file="code/chapter-07b/78-decision-unsure-asks-a-person.tac" snippet="procedure" show-path="true"}
+```
+
+A clear yes or a clear no is handled by code, with no person involved. Only the uncertain middle reaches a person, and the person's answer settles it. The queue is read from `verdict` as well, so a low-confidence choice comes back as `"unsure"` rather than as a guess.
+
+This is the shape to remember: the model handles what it is sure about, and people handle the rest. Calibration is what makes the split trustworthy, and the thresholds are where you decide how much goes each way.
+
+::: {.callout-tip}
+Choose thresholds from data, not by feel: run the decision over labelled examples and pick the point where the error rate is acceptable. Thresholds belong to one model version, so pin a dated version such as `jev-1.14.0` in the block for anything in production, and re-check the thresholds when you change `model`.
+:::
+
+`Human.approve` is a durable pause, as you will see in the human-in-the-loop chapter. A decision works with it the way you would hope: each call is one checkpoint, so when a run pauses for a person and later resumes, the call returns the saved answers. The provider is not asked again, and the answers cannot differ between the first run and its replay.
+
+## What Counts as Evidence
+
+So far the evidence has been a string. It can take three shapes:
+
+```lua
+triage("I was charged twice.")
+
+triage({ message = input.message, account = { plan = "pro" } })
+
+triage({
+    { role = "user", content = "I have a question about my bill." },
+    { role = "assistant", content = "Of course. What would you like to know?" },
+    { role = "user", content = "Why was I charged twice?" },
+})
+```
+
+- **A string** is the simplest case.
+- **A table of named parts** is sent as structured data, so the model sees which part is which.
+- **A conversation** is sent as a message history.
+
+Evidence goes to the provider and nowhere else. It is not written to the checkpoint, the policy history or the run log. Only answers and usage are kept. That matters when the evidence is a customer's message.
+
+Empty evidence is an error: the call fails before anything is sent.
+
+## Testing a Decision with Mocks
+
+Every example in this chapter runs without a key, because each file gives its decision mock answers in a `Mocks` block, by question name:
+
+```lua {file="code/chapter-07b/74-decision-triage.tac" snippet="mocks" show-path="true"}
+```
+
+A mocked value is the short form of an answer: a probability (or `true`/`false`) for `yes_no`, an option name for `choice`, a level name or a number for `score`. Tactus fills in the rest and applies the declared thresholds, so `verdict` is computed the same way as for a real answer. Here `wants_refund = 0.93` clears the `yes_above = 0.7` threshold, so its verdict is `"yes"`.
+
+A mock must answer every question the call asks, and only those. A decision with no mock fails in mock mode with a message showing what to add.
+
+### Answers that depend on the evidence
+
+A single fixed answer only tests one path. Mock answers can depend on the evidence, with `returns` as the fallback when no condition matches:
+
+```lua {file="code/chapter-07b/78-decision-unsure-asks-a-person.tac" snippet="mocks" show-path="true"}
+```
+
+A message containing "money back" gets a confident yes. Anything else gets a confident no.
+
+### Answers set by a scenario
+
+Neither of those mock answers is unsure, and the unsure path is the one we most want to test. A scenario can set an answer for itself, over the mock's:
+
+```lua {file="code/chapter-07b/78-decision-unsure-asks-a-person.tac" snippet="specs" show-path="true"}
+```
+
+Four scenarios cover the three verdicts, with the unsure one tested for both answers a person can give. The scenarios use these decision steps:
+
+| Step | Meaning |
+| --- | --- |
+| `Given the decision "D" answers "Q" with V` | This scenario's answer for one question, over the mock's |
+| `Then the decision "D" should be asked exactly N times` | How many calls were made |
+| `Then the decision "D" should not be asked` | No call was made |
+| `Then the answer "Q" of decision "D" should be V` | With a string: the verdict, choice or level. With a number: the probability or score |
+
+Run them:
+
+```bash
+tactus test code/chapter-07b/78-decision-unsure-asks-a-person.tac --mock
+```
+
+### What `tactus run` does with a mock
+
+`tactus run` also uses a decision's mock when the file declares one, like any other mock. This is easy to miss. If you run the triage example:
+
+```bash
+tactus run code/chapter-07b/74-decision-triage.tac --param message="I was charged twice"
+```
+
+the `model` in the output is `"mock"`, because the procedure returns `last_call().model`. That value, along with zero tokens, is the tell that no provider was asked.
+
+To ask the real provider from a file that declares a mock, pass `--real-all`:
+
+```bash
+tactus run code/chapter-07b/74-decision-triage.tac --real-all \
+    --param message="I was charged twice"
+```
+
+### What mocks do not tell you
+
+Mocks test your procedure's logic around the answers: the branches, the thresholds, the handoff to a person. They do not test the questions. To see how a real model answers your questions, run the procedure with a key.
+
+## Looking Ahead: Decisions and Policy
+
+In this chapter, the procedure's code read the verdict and chose what to do. That works when you write all the code and nothing else can take the action.
+
+Part III introduces **policy**: rules the runtime checks before every action. Every `Decision` is a policy action named after it, and policy records its answers, though never its evidence. So a rule can say that a reply may only be sent after a check answered `"yes"` in the last five minutes, and the runtime will refuse the send otherwise, whatever the code or an agent tries to do. The policy chapter shows that rule working.
+
+For now, the things to keep are these: ask closed questions, declare thresholds, and give "unsure" its own branch.

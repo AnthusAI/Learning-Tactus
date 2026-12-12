@@ -72,6 +72,7 @@ This is the “workflow is the product” lever:
 - make phases explicit with a state marker (so you can gate transitions)
 - encode success criteria as checks
 - cap retries and surface failures clearly
+- put a calibrated check (a `Decision`, from Part II) in front of a risky step, and send its "unsure" answers to a person
 
 If you only change prompts, the monkey still decides where the razor blade goes. If you change the routine, you decide where the monkey is even *allowed* to be holding it.
 
