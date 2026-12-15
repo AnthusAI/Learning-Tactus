@@ -13,7 +13,7 @@ Mocks {
 
 -- snippet:start hello-world-program
 World = Agent {
-    model = "openai/gpt-4o-mini",
+    model = "openai/gpt-6-luna",
     system_prompt = "Your name is World."
 }
 

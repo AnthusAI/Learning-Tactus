@@ -63,7 +63,7 @@ Mocks {
 
 -- Agents that use mocked tools
 weather_agent = Agent {
-    model = "openai/gpt-4o-mini",
+    model = "openai/gpt-6-luna",
     system_prompt = [[You are an information gathering assistant.
 
 You have access to these tools:
@@ -75,7 +75,7 @@ When asked for information, use the appropriate tools and then call done with a 
 }
 
 stock_agent = Agent {
-    model = "openai/gpt-4o-mini",
+    model = "openai/gpt-6-luna",
     system_prompt = [[You are an information gathering assistant.
 
 You have access to these tools:

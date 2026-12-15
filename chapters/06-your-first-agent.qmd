@@ -40,7 +40,7 @@ Tactus supports **agent-level retry** directly in the agent declaration:
 recapper = Agent {
   name = "recapper",
   provider = "openai",
-  model = "gpt-4o-mini",
+  model = "gpt-6-luna",
   system_prompt = "...",
   retry = {
     enabled = true,
@@ -92,7 +92,7 @@ Mock mode is how this book keeps examples runnable without requiring API keys or
 
 For Part II we’ll keep provider/model choices conservative:
 
-- Use a capable, low-latency model (for example `gpt-4o-mini`)
+- Use a capable, low-latency model (for example `gpt-6-luna`)
 - Keep temperature low for business writing (so drafts are stable)
 
 You can override model settings per agent (or even per call), but don’t reach for that until you have a workflow shape you like. Prompt clarity and output validation usually buy you more reliability than tweaking temperature.

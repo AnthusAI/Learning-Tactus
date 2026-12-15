@@ -53,7 +53,7 @@ Configure it directly on the agent:
 ```lua
 worker = Agent {
   name = "worker",
-  model = "openai/gpt-4o-mini",
+  model = "openai/gpt-6-luna",
   system_prompt = "...",
   retry = {
     enabled = true,

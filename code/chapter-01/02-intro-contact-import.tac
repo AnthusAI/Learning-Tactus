@@ -9,7 +9,7 @@
 -- }
 --
 -- importer = Agent {
---     model = "openai/gpt-4o-mini",
+--     model = "openai/gpt-6-luna",
 --     system_prompt = [[
 -- You will be given one contact record as raw text.
 -- It might be a 1-row CSV (with header), a JSON object, or an email header.
@@ -64,7 +64,7 @@ file_contact = Tool {
 }
 
 importer = Agent {
-    model = "openai/gpt-4o-mini",
+    model = "openai/gpt-6-luna",
     system_prompt = [[
 You will be given one contact record as raw text.
 It might be a 1-row CSV (with header), a JSON object, or an email header.
