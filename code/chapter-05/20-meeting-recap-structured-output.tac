@@ -15,7 +15,7 @@ finalize_recap = Tool {
 
 recapper = Agent {
     model = {
-        name = "openai/gpt-4o-mini",
+        name = "openai/gpt-6-luna",
         temperature = 0.2
     },
     tool_choice = "required",

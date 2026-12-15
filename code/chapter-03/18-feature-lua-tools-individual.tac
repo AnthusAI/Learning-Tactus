@@ -67,7 +67,7 @@ end
 
 -- Agent with access to individual Lua tools
 calculator = Agent {
-    model = "openai/gpt-4o-mini",
+    model = "openai/gpt-6-luna",
     tool_choice = "required",
     system_prompt = [[You are a helpful calculator assistant.
 

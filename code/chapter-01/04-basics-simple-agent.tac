@@ -15,7 +15,7 @@ Mocks {
 local done = require("tactus.tools.done")
 
 greeter = Agent {
-    model = "openai/gpt-4o-mini",
+    model = "openai/gpt-6-luna",
     tool_choice = "required",
     system_prompt = [[You are a friendly assistant. When asked to greet someone, provide a warm, friendly greeting.
 

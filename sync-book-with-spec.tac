@@ -7,7 +7,7 @@
 
 chapter_checker = Agent {
     provider = "openai",
-    model = "gpt-4o-mini",
+    model = "gpt-6-luna",
     temperature = 0.1,
     system_prompt = [[You check a single Learning-Tactus chapter against the full Tactus specification.
 

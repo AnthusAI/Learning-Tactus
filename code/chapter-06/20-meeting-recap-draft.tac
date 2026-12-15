@@ -21,7 +21,7 @@ Thanks,]]
 
 recapper = Agent {
     model = {
-        name = "openai/gpt-4o-mini",
+        name = "openai/gpt-6-luna",
         temperature = 0.2
     },
     system_prompt = [[You turn messy meeting notes into a clean recap email.

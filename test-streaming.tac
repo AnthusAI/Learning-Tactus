@@ -2,7 +2,7 @@
 
 poet = Agent {
     provider = "openai",
-    model = "gpt-4o-mini",
+    model = "gpt-6-luna",
     temperature = 0.7,
     stream = true,
     system_prompt = "You are a haiku poet. Write beautiful haikus."
